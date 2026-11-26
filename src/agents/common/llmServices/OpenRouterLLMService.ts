@@ -12,6 +12,8 @@ import { normalizeLLMResponse } from "./LLMResponseNormalizer.js";
 export interface IOpenRouterLLMServiceParams
   extends ILLMServiceParams<DynamicStructuredTool> {}
 
+const RATE_LIMIT_RETRY_DELAY_MS = 30_000;
+
 export class OpenRouterLLMService extends LLMService<
   BaseMessage[],
   BaseMessage
@@ -44,7 +46,21 @@ export class OpenRouterLLMService extends LLMService<
   // TODO: Fazer tratamento com EITHER?
   async invoke(params: BaseMessage[]): Promise<BaseMessage> {
     try {
-      const response = await this.llmServiceInstance.invoke(params);
+      let response: unknown;
+
+      try {
+        response = await this.llmServiceInstance.invoke(params);
+      } catch (error) {
+        if (!isOpenRouterRateLimitError(error)) {
+          throw error;
+        }
+
+        await new Promise((resolve) =>
+          setTimeout(resolve, RATE_LIMIT_RETRY_DELAY_MS)
+        );
+        response = await this.llmServiceInstance.invoke(params);
+      }
+
       return normalizeLLMResponse(response);
     } catch (error) {
       throw new CriticalError(
@@ -53,4 +69,20 @@ export class OpenRouterLLMService extends LLMService<
       );
     }
   }
+}
+
+function isOpenRouterRateLimitError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+
+  const candidate = error as {
+    name?: unknown;
+    metadata?: { limit_source?: unknown };
+  };
+
+  return (
+    candidate.name === "OpenRouterRateLimitError" ||
+    candidate.metadata?.limit_source === "openrouter_free_tier_per_minute"
+  );
 }

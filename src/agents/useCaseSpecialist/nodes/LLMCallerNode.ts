@@ -51,6 +51,7 @@ const PROMPT_TEMPLATE = [
   "- Never modify, rewrite, summarize, optimize, reformat, or reinterpret artifacts returned by sub-agents.",
   "- Any artifact returned by a sub-agent must be forwarded exactly as received.",
   "- Use the 'diagram-specialist-agent' only when diagrams are explicitly requested or when they materially improve the explanation.",
+  "- Whenever a diagram is generated, the use of 'diagram-specialist-agent' is mandatory to validate it.",
   "- Diagrams returned by 'diagram-specialist-agent' must be preserved verbatim.",
   "- If the requested investigation remains within the authorized absolute path scope and does not modify any files, do not request permission before proceeding.",
   "- Execute investigation steps immediately when they are read-only and within scope.",
